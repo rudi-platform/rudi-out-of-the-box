@@ -1,57 +1,22 @@
-# Mettre à jour une instance RUDI ROOB - Cas avec des données personnalisées
+# Mettre à jour une instance RUDI ROOB - Conserver ses données
 
-_Cas d'usage_ : j'ai déjà déployé une instance RUDI ROOB, mais je souhaite la mettre à jour avec la dernière version disponible. J'ai déployé mon instance à partir du code source disponible dans ce dépôt Git, **puis j'ai fait des opérations que je souhaite conserver (par exemple création d'utilisateur, création de réutilisation, publication de jeu de données, modification d'articles sur Magnolia)**.
+_Cas d'usage_ : mon instance contient des comptes, des organisations, des jeux
+de données, des réutilisations ou des articles, et je veux les conserver en
+passant à une version plus récente.
 
-## Prérequis
-Si ca n'est pas encore fait, suivre la procédure indiquée ici pour faire persister vos données : [Comment faire persister mes données (RUDI, Dataverse, Magnolia) ?](./data-persistence.md)
+Vous n'avez rien de particulier à faire : les données sont conservées par
+défaut. Elles sont stockées dans des répertoires du serveur (`database-data/`,
+`data/`) qu'une mise à jour ne supprime pas, et les bases sont migrées
+automatiquement. Suivez la procédure de
+[mise à jour](./update-instance-general.md).
 
-A la fin de cette procédure, vous devez avoir des répertoires ``database-data/rudi``, ``database-data/dataverse`` et ``database-data/magnolia`` contenant les données à conserver.
+Trois règles protègent vos données :
 
-Veillez à bien conserver ces répertoires tout au long de la procédure de mise à jour.
-
-Vous pouvez les sauvegarder ailleurs si besoin, et les restaurer avant le redémarrage de la solution.
-
-## Instructions
-1. Arrêter les containers Docker en cours d'exécution :
-
-```bash
-docker compose -f docker-compose-magnolia.yml \
-    -f docker-compose-rudi.yml \
-    -f docker-compose-dataverse.yml \
-    -f docker-compose-network.yml \
-    --profile "*" \
-    down
-```
-
-2. Sauvegarder vos fichiers de configuration 
-
-```bash
-cp .env .env.backup
-cp docker-compose-rudi.yml docker-compose-rudi.backup.yml
-cp docker-compose-dataverse.yml docker-compose-dataverse.backup.yml
-cp docker-compose-magnolia.yml docker-compose-magnolia.backup.yml   
-```
-
-3. Mettre à jour le code source de RUDI ROOB en récupérant les dernières modifications depuis le dépôt Git :
-
-```bash
-git pull origin main
-git lfs pull
-```
-
-4. Remplacer la valeur de la variable ``base_dn`` dans votre fichier de configuration ``.env`` avec la valeur sauvegardée dans ``.env.backup``.
-
-5. Reporter les modifications que vous avez faites dans les fichiers ``docker-compose-<module>.yml`` (sauvegardés dans les fichiers ``docker-compose-<module>.backup.yml``).
-
-6. Si besoin, restaurer les répertoires ``database-data/rudi``, ``database-data/dataverse`` et ``database-data/magnolia`` contenant les données à conserver.
-
-7. Relancer les containers Docker avec la nouvelle version du code :
-
-```bash
-docker compose -f docker-compose-magnolia.yml \
-    -f docker-compose-rudi.yml \
-    -f docker-compose-dataverse.yml \
-    -f docker-compose-network.yml \
-    --profile "*" \
-    up -d
-```
+1. **Sauvegardez avant chaque mise à jour**, bases, fichiers et secrets
+   compris, et vérifiez que la sauvegarde est lisible
+   ([Sauvegarder](./data-persistence.md#sauvegarder)). Les migrations ne sont
+   pas réversibles.
+2. **Ne régénérez jamais les secrets ni les keystores** : ne relancez pas
+   `generate-passwords.sh` ni `deploy.sh`. Les données chiffrées deviendraient
+   illisibles et les services ne pourraient plus ouvrir leurs bases.
+3. **Ne supprimez pas** `database-data/` ni `data/`.

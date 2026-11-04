@@ -1,107 +1,98 @@
-# Comment mettre en place un certificat SSL pour traefik ?
+# Comment utiliser mon propre certificat SSL avec Traefik ?
 
-- Créer dans le répertoire *rudi-out-of-the-box* un sous-répertoires ``certs``
+_Cas d'usage_ : je ne veux pas utiliser Let's Encrypt (serveur non joignable
+depuis Internet, politique de mon organisation…) et je dispose de mon propre
+certificat pour mes noms de domaine.
 
-- Déposer dans ce répertoire les fichiers CRT et KEY de votre certificat (dans l'exemple ci-après rudi.crt et rudi.key)
+Par défaut, Traefik obtient et renouvelle seul des certificats Let's Encrypt :
+dans ce cas, vous n'avez rien à faire et pouvez ignorer cette page.
 
-- Créer dans le répertoire *rudi-out-of-the-box* un fichier ``traefik.yml`` avec pour contenu :
+## Ce qu'il vous faut
 
+Un certificat qui couvre tous les noms publics de la plateforme
+(`rudi.<domaine>`, `dataverse.<domaine>`, `magnolia.<domaine>` et celui du
+nœud producteur), par exemple un certificat générique `*.<domaine>` :
+
+- le certificat, avec sa chaîne de certification (`fullchain.pem`) ;
+- sa clé privée (`privkey.pem`).
+
+N'oubliez pas de le renouveler avant son expiration : Traefik ne le fera pas.
+
+## 1. Déposer le certificat
+
+```bash
+mkdir -p traefik/certs traefik/dynamic
+cp /chemin/fullchain.pem traefik/certs/fullchain.pem
+cp /chemin/privkey.pem traefik/certs/privkey.pem
+chmod 600 traefik/certs/privkey.pem
 ```
-api:
-  dashboard: true
-  insecure: true
 
-log:
-  filePath: "/etc/traefik/logs/applog.log"
-  format: json
-  level: "DEBUG"
+Ces fichiers ne sont pas versionnés : sauvegardez-les avec vos autres secrets.
 
-providers:
-  docker:
-    endpoint: unix:///var/run/docker.sock
-    exposedByDefault: false
-    watch: true
-    swarmMode: false
-    network: traefik
-  file:
-    filename: "/etc/traefik/traefik.yml"
-    watch: true
+## 2. Déclarer le certificat à Traefik
 
-entryPoints:
-  web:
-    address: ":80"
-    http:
-      redirections:
-        entryPoint:
-          to: websecure
-          scheme: https
-          permanent: true
-  websecure:
-    address: ":443"
-    http:
-      tls: true
+Créez `traefik/dynamic/certificats.yml` :
 
+```yaml
 tls:
   stores:
     default:
       defaultCertificate:
-        certFile: /etc/certs/rudi.crt
-        keyFile: /etc/certs/rudi.key
-  certificates:
-    - certFile: /etc/certs/rudi.crt
-      keyFile: /etc/certs/rudi.key
+        certFile: /etc/traefik/certs/fullchain.pem
+        keyFile: /etc/traefik/certs/privkey.pem
 ```
 
-**Note :** 
+Dans `traefik/traefik.yml.template` :
 
-> Les chemins indiqués sont ceux relatifs au conteneur traefik.
+- activez le fournisseur de fichiers, dans la section `providers` :
 
-- Editer le fichier ``docker-compose-network.yml``
+  ```yaml
+    file:
+      directory: "/etc/traefik/dynamic"
+      watch: true
+  ```
 
-- Modifier le section *reverse-proxy* comme suit :
+- supprimez la ligne `certResolver: letsencrypt` du point d'entrée
+  `websecure`.
 
-```
-services:
-  reverse-proxy:
-    image: traefik:v2.2
-    # le port HTTP, le port HTTPS et celui de la console
-    ports:
-      - "80:80"
-      - "443:443"
-      - "8080:8080" 
+Dans `docker-compose-network.yml`, ajoutez au service `reverse-proxy` les deux
+répertoires :
+
+```yaml
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./certs:/etc/certs
-      - ./traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./logs:/etc/traefik/logs:ro      
+      # … lignes existantes …
+      - ./traefik/certs:/etc/traefik/certs:ro
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
 ```
 
-**Notes :** 
+## 3. Ne plus demander de certificats à Let's Encrypt
 
-> Les éléments importants sont :
-> - le volume ``./certs`` qui permet au container d'accéder au certificat
-> - le volume ``./traefik.yml`` qui permet container d'accéder à la configuration Traefik
+Les règles de routage demandent un certificat Let's Encrypt pour chaque
+service. Retirez ces demandes :
 
-- Pour chaque section correspondant à un container ajouter les éléments suivants :
-
-```
-- traefik.enable=true
-- traefik.http.services.<service>-service.loadbalancer.server.port=8983
-- traefik.http.routers.<service>.entrypoints=websecure
-- traefik.http.routers.<service>.tls=true
-- traefik.http.routers.<service>.rule=Host(`<nom-du-container>.${base_dn}`)
+```bash
+sed -i '/tls.certresolver=letsencrypt/d' docker-compose-network.yml docker-compose-producer.yml
 ```
 
-**Exemple :**
+## 4. Appliquer
 
-```
-  solr:
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.services.solr-service.loadbalancer.server.port=8983"
-      - "traefik.http.routers.solr.entrypoints=websecure"
-      - "traefik.http.routers.solr.tls=true"
-      - "traefik.http.routers.solr.rule=Host(`solr.${base_dn}`)"
+```bash
+./scripts/prepare-properties.sh                # régénère traefik/traefik.yml
+./scripts/compose.sh up -d --force-recreate reverse-proxy
+./scripts/compose.sh up -d
+docker compose -f docker-compose-producer.yml up -d
 ```
 
+Vérifiez dans le navigateur, ou avec :
 
+```bash
+echo | openssl s_client -connect rudi.mondomaine.fr:443 -servername rudi.mondomaine.fr 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -enddate
+```
+
+Ces modifications portent sur des fichiers du dépôt : reportez-les à chaque
+mise à jour (voir
+[Mettre à jour avec une configuration personnalisée](./update-instance-advanced-config.md)).
+
+Pour un certificat utilisé aussi entre les microservices, voir le dossier
+`certs/` dans [scripts/README.md](../../scripts/README.md#generate-ssl-keystoressh).

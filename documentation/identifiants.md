@@ -1,70 +1,41 @@
 # Identifiants de connexion
 
-Vous trouverez dans cette page les identifiants (login/mot de passe) préconfigurés dans ROOB, afin d'en exploiter pleinement les possibilités.
+ROOB ne livre aucun mot de passe par défaut. Les mots de passe techniques sont
+générés sur votre serveur à l'installation et écrits dans le fichier `.env`,
+qui n'est pas versionné. **Sauvegardez `.env` hors du serveur** : sans lui, les
+données chiffrées deviennent illisibles et l'instance ne peut pas être
+réinstallée à l'identique.
 
-Il est bien sûr fortement recommandé de modifier les différents mots de passe ou clés de connexion dans votre propre environnement ; pour cela la documentation [Rudi-platform](https://github.com/rudi-platform) contient un ensemble de procédures de modification des mots de passe pour vous y aider point par point.
+## Les comptes des personnes
 
+Ces comptes sont créés par vous pendant la mise en service :
 
-## Utilisateurs fonctionnels (Rudi)
+| Compte | Où | Comment |
+|--------|----|---------|
+| Premier administrateur du portail | Portail | [Étape 6 du guide d'installation](./cookbook/roob-to-prod.md#étape-6--créer-le-premier-administrateur) |
+| Autres comptes du portail | Portail | Chacun s'inscrit sur le portail ; un administrateur peut ensuite leur donner des rôles |
+| `superuser` de Magnolia | Magnolia | Mot de passe `superuser` au premier démarrage, **à changer tout de suite** ([étape 5](./cookbook/roob-to-prod.md#étape-5--sécuriser-magnolia)) |
+| Rédacteurs | Magnolia | Créés dans l'interface de Magnolia ([configuration de Magnolia](./cookbook/configuration-magnolia.md#étape-3--créer-les-comptes-éditoriaux)) |
+| Administrateur du manager du nœud | Nœud producteur | [Étape 9 du guide d'installation](./cookbook/roob-to-prod.md#étape-9--installer-le-nœud-producteur), enregistré dans `config/producer/manager.env` |
 
-| Identifiant | Mot de passe | Type d'utilisateur |
-| ----------- | ------------ | ------------------ |
-| animateur@rennesmetropole.fr | Rud1R00B-animateur | Animateur |
-| reutilisateur@rennesmetropole.fr | Rud1R00B-reutilisateur | Porteur de projet / Administrateur de l'organisation "Ville de Rudi" |
-| participant1@rennesmetropole.fr | Rud1R00B-participant1 | Utilisateur / Administrateur de l'organisation "Ville de Rudi" |
-| participant2@rennesmetropole.fr | Rud1R00B-participant2 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant3@rennesmetropole.fr | Rud1R00B-participant3 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant4@rennesmetropole.fr | Rud1R00B-participant4 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant5@rennesmetropole.fr | Rud1R00B-participant5 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant6@rennesmetropole.fr | Rud1R00B-participant6 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant7@rennesmetropole.fr | Rud1R00B-participant7 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant8@rennesmetropole.fr | Rud1R00B-participant8 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant9@rennesmetropole.fr | Rud1R00B-participant9 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant10@rennesmetropole.fr | Rud1R00B-participant10 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| participant11@rennesmetropole.fr | Rud1R00B-participant11 | Utilisateur / Membre de l'organisation "Ville de Rudi" |
-| rudi | Rud1R00B-admin | Super Utilisateur / Administrateur |
-| d7ffa7cc-8410-4b39-aa6b-c915079f4383 | Rud1R00B-NP-sib | Noeud sib |
-| 5596b5b2-b227-4c74-a9a1-719e7c1008c7 | Rud1R00B-NP-nodestub | Noeud nodestub |
-| d343dd99-fec6-443a-9293-a37fe8cdd1ad | Rud1R00B-NP-irisa | Noeud irisa |
+## Les identifiants techniques (dans `.env`)
 
-## Utilisateurs fonctionnels (autres services)
+Vous n'avez normalement pas à les utiliser : les scripts et les services les
+lisent eux-mêmes.
 
-| Identifiant | Mot de passe | Service/type d'utilisateur | Informations de connexion (URL du service) |
-| ----------- | ------------ | --------------- | ---------------------------------------------- |
-| dataverseAdmin | Rud1R00B-dvadmin | Dataverse/administrateur | http://dataverse.${base_dn}/ |
-| rudi-mailhog | Rud1R00B-mh | Mailhog | http://rudi.${base_dn}:8025/ |
-| superuser | Rud1R00B-mgl-admin | Magnolia/administrateur | http://magnolia.${base_dn}/ |
-| Editor | Rud1R00B-mgl-editor | Magnolia/Editeur des news | http://magnolia.${base_dn}/ |
-| ProjectValues | Rud1R00B-mgl-pv | Magnolia/Editeur des project values | http://magnolia.${base_dn}/ |
-| Terms | Rud1R00B-mgl-terms | Magnolia/Editeur des terms | http://magnolia.${base_dn}/ |
-| Super User | Rud1R00B-mgl-su | Magnolia/administrateur | Utilisateur technique Magnolia, sans doit de connexion à l'IHM |
+| Variables | À quoi ils servent |
+|-----------|--------------------|
+| `DB_RUDI`, `DB_DATAVERSE`, `DB_MAGNOLIA` | Mots de passe des bases de données `rudi`, `dataverse` et `magnolia` |
+| `DB_ACL`, `DB_KALIM`, `DB_KONSENT`, `DB_KOS`, `DB_PROJEKT`, `DB_SELFDATA`, `DB_STRUKTURE`, `DB_APIGATEWAY`, `DB_TEMPLATE` | Mots de passe des microservices dans la base du portail (un schéma chacun) |
+| `MS_*` | Mots de passe des comptes techniques des microservices auprès d'acl |
+| `DATAVERSE_ADMIN_PASSWORD` | Mot de passe de `dataverseAdmin`, l'administrateur de Dataverse |
+| `DATAVERSE_API_TOKEN` | Jeton d'accès à Dataverse, utilisé par les microservices (écrit par `init-dataverse.sh`) |
+| `EUREKA_USER`, `EUREKA_PASSWORD` | Accès à l'annuaire des microservices |
+| `ADMIN_REGISTRY`, `ADMIN_GATEWAY`, `ADMIN_APIGATEWAY` | Accès aux pages techniques de supervision de ces services |
+| `*_KEYSTORE_PASSWORD` | Mots de passe des keystores (`config/*/*.jks`) |
+| `CONSENT_*_SALT`, `TREATMENTVERSION_PUBLISH_SALT` | Valeurs secrètes utilisées pour sceller les consentements |
+| `PRODUCER_NODE_UUID`, `PRODUCER_PASSWORD` | Identifiant et mot de passe du compte technique du nœud producteur (écrits par `deploy-producer.sh`) |
 
-## Clés et token
-
-| Clé | Description | |
-| ----------- | ------------ | - |
-| 90276ddd-d283-4688-b13d-5aa147efb8b0 | API Dataverse | Validité : 23/07/2050 |
-
-## Identifiants de connexion aux bases de données
-
-| Identifiant | Mot de passe | Role | Informations de connexion (moteur de BDD, base de données, port) |
-| ----------- | ------------ | --------------- | ---------------------------------------------- |
-| magnolia | Rud1R00B-db-magnolia | Magnolia | postgres / magnolia / port 35434 |
-| dataverse | Rud1R00B-db-dataverse | Dataverse | postgres / dataverse / port 35433 |
-| rudi | Rud1R00B-db-rudi | super utilisateur | postgres / rudi / port 35432 |
-
-## Utilisateurs techniques (microservices)
-
-| Identifiant | Mot de passe | Mot de passe base de données | Schéma de base de données |
-| ----------- | ------------ | ---------------------------- | ------------------------- |
-| apigateway | microservice-apigateway | Rud1R00B-db-apigateway | apigateway_data |
-| projekt | microservice-projekt | Rud1R00B-db-projekt | projekt_data |
-| selfdata | microservice-selfdata | Rud1R00B-db-selfdata | selfdata_data |
-| strukture | microservice-strukture | Rud1R00B-db-strukture | strukture_data |
-| konsent | microservice-konsent | Rud1R00B-db-konsent | konsent_data |
-| acl | microservice-acl | Rud1R00B-db-acl | acl_data |
-| kalim | microservice-kalim | Rud1R00B-db-kalim | kalim_data |
-| konsult | microservice-konsult | - | - |
-| kos | microservice-kos | Rud1R00B-db-kos | kos_data |
-| template | | Rud1R00B-db-template | postgres / utilisateur non utilisé, sur le schéma template_data |
-
+Les bases de données ne sont pas accessibles depuis l'extérieur. Pour vous y
+connecter, passez par le serveur, par exemple
+`docker exec -it rudiplatform-database-1 psql -U rudi -d rudi`.

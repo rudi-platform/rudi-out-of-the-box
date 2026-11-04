@@ -243,5 +243,10 @@
 				"value": "publishdate"
 			}
 		]
+	},
+	"cmsDatasetsButtonDescription": {
+		"assetType": "PROJECTVALUES",
+		"category": "/rudi/projectvalues/datasets-button",
+		"templateSimple": "rudi-project-values@one-button-projectvalues"
 	}
 }

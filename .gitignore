@@ -2,3 +2,54 @@
 /config/konsult/custom_logo
 /config/konsult/style-override.css
 /postgresql_data_rudi
+
+# Configuration propre à l'instance : variables et secrets générés
+.env
+.env.local
+.env.smtp
+
+# Fichiers générés à partir des modèles (*.template, versionnés)
+config/*/*.properties
+config/rudi-init/01-usr.sql
+config/acl/03-oauth-secrets.sql
+traefik/traefik.yml
+config/konsult/robots.txt
+
+# Certificats et keystores (.keystore-info.txt : aide-mémoire écrit par generate-ssl-keystores.sh)
+.keystore-info.txt
+certs/*.pem
+certs/*.key
+certs/*.crt
+config/*/*.jks
+config/*/*.p12
+
+# Listes de référence projekt personnalisées (l'exemple reste versionné)
+config/projekt/referentiels.json
+
+# Identifiants du super-administrateur du manager du nœud producteur
+config/producer/manager.env
+
+# Paire de clés d'activation de Magnolia (contient une clé privée)
+config/magnolia/default/magnolia-activation-keypair.properties
+
+# Données d'exécution (bases, fichiers, index, certificats Let's Encrypt)
+database-data/
+data/
+traefik/acme.json
+
+# Logs
+logs/
+*.log
+
+# Dataverse et Solr utilisent les images officielles : pas de build local
+image/dataverse/
+image/solr/
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+*~
+.swp
+.idea/
+.vscode/
+*.iml

@@ -1,0 +1,82 @@
+server.port=8443
+
+server.ssl.enabled=true
+server.ssl.key-store=file:/etc/rudi/config/rudi-https-certificate.jks
+server.ssl.key-store-password=${KEYSTORE_PASSWORD}
+server.ssl.key-store-type=PKCS12
+server.ssl.key-alias=rudi-https
+server.ssl.key-password=${server.ssl.key-store-password}
+#trust.store=${server.ssl.key-store}
+#trust.store.password=${server.ssl.key-store-password}
+trust.trust-all-certs=true
+
+# Configuration BDD
+spring.datasource.url=jdbc:postgresql://database:5432/rudi
+spring.datasource.username=kalim
+spring.datasource.password=${DB_KALIM}
+spring.jpa.show-sql=true
+
+spring.flyway.enabled: true
+spring.jpa.hibernate.ddl-auto=none
+
+# Eureka
+eureka.client.serviceURL.defaultZone=https://${EUREKA_USER}:${EUREKA_PASSWORD}@registry:8761/eureka
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+
+eureka.instance.instance-id=${spring.application.name}:${random.uuid}
+eureka.instance.hostname=kalim
+eureka.instance.prefer-ip-address=true
+eureka.instance.nonSecurePortEnabled=false
+eureka.instance.securePortEnabled=true
+
+eureka.client.tls.enabled=${server.ssl.enabled}
+eureka.client.tls.key-store=file:/etc/rudi/config/rudi-https-certificate.jks
+eureka.client.tls.key-store-type=${server.ssl.key-store-type}
+eureka.client.tls.key-password=${KEYSTORE_PASSWORD}
+eureka.client.tls.key-store-password=${eureka.client.tls.key-password}
+eureka.client.tls.trust-store=${eureka.client.tls.key-store}
+eureka.client.tls.trust-store-password=${eureka.client.tls.key-password}
+eureka.client.tls.trust-store-type=${server.ssl.key-store-type}
+
+
+
+rudi.kalim.scheduler.pool.size=2
+rudi.kalim.scheduler.sendReport.delay=300000
+rudi.kalim.scheduler.treatment.delay=300000
+
+# Dataverse
+dataverse.api.url=http://dataverse:8080/api
+dataverse.api.token=${DATAVERSE_API_TOKEN}
+dataverse.api.rudi.data.alias=rudi_data
+dataverse.api.rudi.archive.alias=rudi_archive
+
+
+# Nœuds producteurs
+rudi.kalim.provider.trust-all-certs=true
+
+# Rudi OAuth2
+module.oauth2.trust-all-certs=true
+module.oauth2.provider-uri=https://acl:8443/oauth2/token
+module.oauth2.check-token-uri=https://acl:8443/oauth2/check_token
+module.oauth2.client-id=kalim
+module.oauth2.client-secret=${MS_KALIM}
+module.oauth2.scope=read,write
+
+## répertoire temporaire
+temporary.directory=/tmp
+
+freemarker.baseDirectory=/etc/rudi/config/kalim
+
+mail.smtp.host=${SMTP_HOST}
+mail.smtp.port=${SMTP_PORT}
+mail.smtp.auth=${SMTP_AUTH}
+mail.smtp.user=${SMTP_USERNAME}
+mail.smtp.password=${SMTP_PASSWORD}
+mail.smtp.starttls.enable=${SMTP_STARTTLS}
+mail.from=${SMTP_FROM}
+
+email.urlServer=https://rudi.${base_dn}
+email.urlContact=${RUDI_CONTACT_URL}
+email.teamName=${RUDI_TEAM_NAME}
+email.projectName=${RUDI_PROJECT_NAME}

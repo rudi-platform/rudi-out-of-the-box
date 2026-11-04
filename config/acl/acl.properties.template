@@ -1,0 +1,89 @@
+server.port=8443
+
+server.ssl.enabled=true
+server.ssl.key-store=file:/etc/rudi/config/rudi-https-certificate.jks
+server.ssl.key-store-password=${KEYSTORE_PASSWORD}
+server.ssl.key-store-type=PKCS12
+server.ssl.key-alias=rudi-https
+server.ssl.key-password=${server.ssl.key-store-password}
+trust.trust-all-certs=true
+
+# Configuration BDD
+spring.datasource.url=jdbc:postgresql://database:5432/rudi
+spring.datasource.username=acl
+spring.datasource.password=${DB_ACL}
+spring.jpa.show-sql=true
+
+spring.flyway.enabled=true
+spring.jpa.hibernate.ddl-auto=none
+
+# Eureka
+eureka.client.serviceURL.defaultZone=https://${EUREKA_USER}:${EUREKA_PASSWORD}@registry:8761/eureka
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+
+eureka.instance.instance-id=${spring.application.name}:${random.uuid}
+eureka.instance.hostname=acl
+eureka.instance.prefer-ip-address=true
+eureka.instance.nonSecurePortEnabled=false
+eureka.instance.securePortEnabled=true
+
+eureka.client.tls.enabled=${server.ssl.enabled}
+eureka.client.tls.key-store=file:/etc/rudi/config/rudi-https-certificate.jks
+eureka.client.tls.key-store-type=${server.ssl.key-store-type}
+eureka.client.tls.key-password=${KEYSTORE_PASSWORD}
+eureka.client.tls.key-store-password=${eureka.client.tls.key-password}
+eureka.client.tls.trust-store=${eureka.client.tls.key-store}
+eureka.client.tls.trust-store-password=${eureka.client.tls.key-password}
+eureka.client.tls.trust-store-type=${server.ssl.key-store-type}
+
+module.oauth2.trust-all-certs=true
+module.oauth2.check-token-uri=https://localhost:8443/oauth2/check_token
+module.oauth2.issuers=https://localhost:8443, https://acl:8443, https://rudi.${base_dn}
+# Client OAuth2 d'acl pour appeler projekt, strukture et selfdata (v3.5.1 :
+# notification de la suppression des comptes inactifs)
+module.oauth2.provider-uri=https://acl:8443/oauth2/token
+module.oauth2.client-id=acl
+module.oauth2.client-secret=${MS_ACL}
+module.oauth2.scope=read,write
+
+# Keystore de signature des tokens JWT (généré par generate-ssl-keystores.sh)
+security.jwt.keystore=/etc/rudi/config/rudi-jwt.jks
+security.jwt.keystore.password=${JWT_KEYSTORE_PASSWORD}
+security.jwt.keystore.alias=rudi-jwt
+
+freemarker.baseDirectory=/etc/rudi/config/
+
+mail.smtp.host=${SMTP_HOST}
+mail.smtp.port=${SMTP_PORT}
+mail.smtp.auth=${SMTP_AUTH}
+mail.smtp.user=${SMTP_USERNAME}
+mail.smtp.password=${SMTP_PASSWORD}
+mail.smtp.starttls.enable=${SMTP_STARTTLS}
+mail.from=${SMTP_FROM}
+
+email.urlServer=https://rudi.${base_dn}
+email.urlContact=${RUDI_CONTACT_URL}
+email.teamName=${RUDI_TEAM_NAME}
+email.projectName=${RUDI_PROJECT_NAME}
+
+frontend.urlServer=${email.urlServer}
+
+# Variables des formulaires de workflow (demandes de compte externe)
+rudi.bpmn.form.properties.team-name=${email.teamName}
+rudi.bpmn.form.properties.project-name=${email.projectName}
+rudi.bpmn.form.properties.url-server=${email.urlServer}
+rudi.bpmn.form.properties.url-contact=${email.urlContact}
+
+# Suppression automatique des comptes inactifs : avertissement par e-mail
+# (deletion-warning-months-before) puis suppression après
+# inactivity-months-before-deletion mois sans connexion
+rudi.account.inactivity-months-before-deletion=24
+rudi.account.deletion-warning-months-before=1
+
+
+# Params du captcha
+rudi.captcha.enabled=false
+rudi.captcha.client-id=to defined
+rudi.captcha.client-secret=to defined
+rudi.captcha.client-name=to defined

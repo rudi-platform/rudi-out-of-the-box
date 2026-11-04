@@ -8,13 +8,15 @@ Disposer d'un fournisseur d'identité compatible OpenID Connect (OIDC) pour gér
 
 ## Configuration du portail pour la connexion au fournisseur d'identité
 
-Dans le fichier `config/acl/acl.properties`, ajouter une propriété permettant d'indiquer le fichier déclarant les différents services d'identité :
+Dans le modèle `config/acl/acl.properties.template`, ajoutez une propriété qui indique le fichier déclarant les fournisseurs d'identité (`config/acl/` est visible dans le conteneur sous `/etc/rudi/config/`) :
 
 ```properties
-rudi.oauth2.authenticator.configuration=/etc/rudi/config/acl/oauth2-authenticator.json
+rudi.oauth2.authenticator.configuration=/etc/rudi/config/oauth2-authenticator.json
 ```
 
-Créer le fichier `config/acl/oauth2-authenticator.json` pour surcharger la configuration par défaut du portail RUDI pour le SSO. Ce fichier doit contenir un tableau JSON avec les configurations pour chaque fournisseur d'identité. 
+Modifiez bien le modèle : `config/acl/acl.properties` est réécrit par `prepare-properties.sh`.
+
+Créez ensuite le fichier `config/acl/oauth2-authenticator.json`, qui remplace la configuration par défaut du portail RUDI pour le SSO. Ce fichier doit contenir un tableau JSON avec les configurations pour chaque fournisseur d'identité. 
 
 L'exemple de configuration suivant permet de configurer le portail RUDI comme son propre fournisseur d'identité :
 
@@ -73,7 +75,7 @@ Le fichier `oauth2-authenticator-advanced.json` (ou `oauth2-authenticator.json`)
 | `logoutUri` | `string` | `${serverUrl}/logout` | URL de déconnexion côté fournisseur d'identité. |
 | `tokenManagement` | `enum` | `IF_POSSIBLE_PROVIDER` | Stratégie de gestion du token après authentification. Valeurs : `ALWAYS_PROVIDER`, `ALWAYS_RUDI`, `IF_POSSIBLE_PROVIDER`. |
 | `roleConvertExpression` | `string` | `ROLE_(.*)` | Expression régulière pour convertir les rôles du fournisseur en rôles RUDI. Le groupe capturant `(.*)` extrait le nom du rôle. |
-| `attributeMappings` | `array` | — | Liste de correspondances entre attributs OAuth2 et attributs utilisateur RUDI. Voir section [attributeMappings](#tableau-attributemappings). |
+| `attributeMappings` | `array` | — | Liste de correspondances entre attributs OAuth2 et attributs utilisateur RUDI. Voir section [attributeMappings](#tableau-providerattributemappings). |
 | `additionalParameters` | `object` | — | Paramètres supplémentaires à envoyer au serveur d'autorisation. Ex. : `{ "acr_values": "eidas1" }` pour FranceConnect. |
 
 ### Variable `${serverUrl}`
@@ -265,3 +267,20 @@ Par défaut, les logos LemonLDAP::NG sont fournis dans l'image rudiplatform/rudi
 	}
 ]
 ```
+
+## Appliquer la configuration
+
+```bash
+./scripts/prepare-properties.sh
+./scripts/compose.sh restart acl
+```
+
+Les boutons des fournisseurs d'identité apparaissent alors sur la page de
+connexion du portail.
+
+## Demandes de création de compte externe
+
+Depuis la v3.5.1, une personne qui se connecte par un fournisseur d'identité
+externe peut demander la création de son compte sur le portail. Ces demandes
+sont validées par un administrateur du portail (rôle `ADMINISTRATOR`), dans
+**« Mes notifications »**.

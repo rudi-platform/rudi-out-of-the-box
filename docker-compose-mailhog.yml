@@ -1,0 +1,19 @@
+---
+# MailHog : capture les e-mails sans les délivrer (test uniquement).
+#
+# À ajouter aux fichiers compose quand aucun SMTP n'est configuré (.env.smtp
+# absent) : deploy.sh le fait automatiquement. Interface web publiée sur
+# l'interface locale du serveur seulement, à consulter par un tunnel SSH :
+#   ssh -L 8025:127.0.0.1:8025 <serveur>   puis http://localhost:8025
+name: rudiplatform
+
+services:
+  mailhog:
+    image: mailhog/mailhog
+    restart: always
+    environment:
+      MH_STORAGE: maildir
+    ports:
+      - "127.0.0.1:8025:8025"
+    profiles:
+      - portail

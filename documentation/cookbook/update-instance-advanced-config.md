@@ -1,48 +1,43 @@
-# Mettre à jour une instance RUDI ROOB - Cas avec une configuration personnalisée
+# Mettre à jour une instance RUDI ROOB - Configuration personnalisée
 
-_Cas d'usage_ : j'ai déjà déployé une instance RUDI ROOB, mais je souhaite la mettre à jour avec la dernière version disponible. J'ai déployé mon instance à partir du code source disponible dans ce dépôt Git, **puis j'ai fait des modifications de configuration que je souhaite conserver**.
+_Cas d'usage_ : j'ai modifié des fichiers du dépôt (modèles
+`config/*/*.template`, `traefik/traefik.yml.template`, fichiers
+`docker-compose-*.yml`, `config/konsult/customization.json`…) et je veux
+conserver ces modifications en passant à une version plus récente.
 
-## Prérequis
+## Où faire vos modifications
 
-* Sauvegarder vos fichiers de configuration
-* Pour identifier les fichiers que vous avez modifiés, vous pouvez utiliser la commande suivante dans le répertoire racine du dépôt Git :
+Les fichiers `config/*/*.properties` et `traefik/traefik.yml` sont **générés** :
+`prepare-properties.sh` les réécrit à chaque exécution, à partir des modèles
+(`*.template`). Une modification faite directement dans ces fichiers est donc
+perdue. Modifiez toujours le modèle, puis relancez le script.
 
-```bash
-git status
-```
+## Mettre à jour en gardant vos modifications
 
-Vous pouvez utiliser la commande ``git stash`` pour sauvegarder temporairement vos modifications avant de faire la mise à jour, et les restaurer ensuite avec ``git stash pop``. Cependant, cette méthode peut entraîner des conflits si les mêmes lignes de code ont été modifiées à la fois dans votre configuration locale et dans la nouvelle version du dépôt Git.
+1. Repérez les fichiers du dépôt que vous avez modifiés :
 
-## Instructions
-1. Arrêter les containers Docker en cours d'exécution :
+   ```bash
+   git status
+   git diff
+   ```
 
-```bash
-docker compose -f docker-compose-magnolia.yml \
-    -f docker-compose-rudi.yml \
-    -f docker-compose-dataverse.yml \
-    -f docker-compose-network.yml \
-    --profile "*" \
-    down
-```
+2. Mettez vos modifications de côté, récupérez la nouvelle version, puis
+   réappliquez-les :
 
-2. Mettre à jour le code source de RUDI ROOB en récupérant les dernières modifications depuis le dépôt Git :
+   ```bash
+   git stash
+   git pull origin main
+   git stash pop
+   ```
 
-```bash
-git pull origin main
-git lfs pull
-```
+   Si la nouvelle version modifie les mêmes lignes que vous, Git signale un
+   conflit et marque les passages concernés (`<<<<<<<`, `=======`,
+   `>>>>>>>`) dans les fichiers. Choisissez la bonne version de chaque
+   passage, supprimez les marques, puis `git add <fichier>`.
 
-3. Remplacer la valeur de la variable ``base_dn`` dans votre fichier de configuration ``.env`` avec la valeur précédente.
+   Pour des modifications durables, une branche locale est plus confortable :
+   créez-la une fois (`git switch -c mon-instance`, puis `git commit -a`), et à
+   chaque mise à jour lancez `git fetch origin && git merge origin/main`.
 
-4. Reporter l'ensemble des modifications que vous avez faites dans les fichiers sauvegardés.
-
-5. Relancer les containers Docker avec la nouvelle version du code :
-
-```bash
-docker compose -f docker-compose-magnolia.yml \
-    -f docker-compose-rudi.yml \
-    -f docker-compose-dataverse.yml \
-    -f docker-compose-network.yml \
-    --profile "*" \
-    up -d
-```
+3. Suivez ensuite la [procédure de mise à jour](./update-instance-general.md#2-mettre-à-jour)
+   à partir de `.env`.

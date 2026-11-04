@@ -6,7 +6,13 @@ _Cas d'usage_ : je souhaite modifier l'apparence de la page d'accueil de mon ins
 
 Le contenu de la page d'accueil est géré par des fichiers de configuration du microservice `konsult`, en particulier les fichiers `customization.json` et `konsult-front-office.json` dans le répertoire `config/konsult`.
 
-Lorsque les fichiers de configuration sont modifiés, il est nécessaire de redémarrer le microservice `konsult` pour que les modifications soient prises en compte.
+Lorsque ces fichiers sont modifiés, redémarrez le microservice `konsult` pour que les modifications soient prises en compte :
+
+```bash
+./scripts/compose.sh restart konsult
+```
+
+Ces fichiers font partie du dépôt : reportez vos modifications à chaque mise à jour (voir [Mettre à jour avec une configuration personnalisée](./update-instance-advanced-config.md)). Les textes éditoriaux (actualités, pages légales, valeurs du projet) ne sont pas dans ces fichiers mais dans Magnolia : voir [Comment configurer Magnolia CMS pour RUDI ?](./configuration-magnolia.md).
 
 ## Modifier le logo du header de la page d'accueil
 
@@ -371,7 +377,7 @@ Dans le fichier `customization.json`, il est possible de modifier le logo, son t
 }
 ```
 
-Les cibles des liens "Contactez-nous" et "Documentation" sont configurés dans le fichier `konsult-front-office.json` :
+Les cibles des liens "Contactez-nous" et "Documentation" sont configurées dans le fichier `konsult-front-office.json` (le lien de contact des e-mails, lui, se règle par `RUDI_CONTACT_URL` dans `.env`) :
 
 ```json
 {
@@ -402,6 +408,24 @@ Les autres liens du footer sont configurés dans Magnolia et figurent dans la se
 			"/rudi/terms/copyrights",
 			"/rudi/terms/faq"
 		]
+	},
+    ...
+}
+```
+
+## Bouton « Publier ses données » du catalogue
+
+Depuis la v3.5.1, le catalogue des jeux de données affiche un bouton qui invite les producteurs à publier leurs données. Son texte et la page vers laquelle il mène sont un contenu Magnolia : créez dans l'application **Project Values** un contenu avec la catégorie `/rudi/projectvalues/datasets-button` ; son titre devient le texte du bouton, qui mène à sa page de détail. Sans ce contenu, le bouton n'apparaît pas.
+
+Le bloc correspondant de `customization.json` n'est normalement pas à modifier :
+
+```json
+{
+    ...
+	"cmsDatasetsButtonDescription": {
+		"assetType": "PROJECTVALUES",
+		"category": "/rudi/projectvalues/datasets-button",
+		"templateSimple": "rudi-project-values@one-button-projectvalues"
 	},
     ...
 }

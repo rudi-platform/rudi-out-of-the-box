@@ -1,4 +1,23 @@
-# Comment passer de traefik à Apache ?
+# Comment passer de Traefik à Apache ?
+
+_Cas d'usage_ : mon serveur a déjà un Apache, ou ma politique impose Apache
+comme serveur frontal, et je veux qu'il remplace Traefik devant RUDI.
+
+> **Avant de commencer.** Cette organisation sort de l'installation standard :
+>
+> - Apache remplace Traefik pour **tous** les services publics, y compris
+>   Dataverse, Magnolia et le nœud producteur : il faut reporter toutes les
+>   règles de routage de `docker-compose-network.yml` et de
+>   `docker-compose-producer.yml` ;
+> - les certificats HTTPS ne sont plus obtenus automatiquement : c'est à vous
+>   de les fournir et de les renouveler (par exemple avec certbot) ;
+> - les ports des conteneurs que vous publiez pour Apache doivent l'être sur
+>   `127.0.0.1` uniquement (par exemple `"127.0.0.1:8085:8443"`), jamais sur
+>   toutes les interfaces : sinon les microservices seraient joignables depuis
+>   Internet sans passer par Apache ;
+> - ces modifications portent sur des fichiers du dépôt : reportez-les à chaque
+>   mise à jour (voir
+>   [Mettre à jour avec une configuration personnalisée](./update-instance-advanced-config.md)).
 
 ## Mettre en place un Apache externe 
 
@@ -6,7 +25,7 @@ Pour mettre en place un Apache externe à docker, les opérations à réaliser s
 
 ### Installation d'Apache2
 
-Installation du paquet apache2 sur le système en utilisant les paquets associés à l'OS (Ubunto, Debian, ...)
+Installation du paquet apache2 sur le système en utilisant les paquets associés à l'OS (Ubuntu, Debian…)
 
 ### Activation des modules Apache nécessaires
 
@@ -38,7 +57,7 @@ systemctl reload apache2
 
 ### Configuration d'Apache
 
-Afin de mettre en place la configuration du site virtuel du portail, il est nécessaire de créer un fichier ``/etc/apache2/site-available/rudi_ssl.conf``.
+Afin de mettre en place la configuration du site virtuel du portail, il est nécessaire de créer un fichier ``/etc/apache2/sites-available/rudi_ssl.conf``.
 
 Le contenu type de ce fichier est le suivant :
 
@@ -254,7 +273,7 @@ Le contenu type de ce fichier est le suivant :
 ### Exposition des services Docker
 
 Il est nécessaire dans cette configuration Apache de permettre l'accès aux services docker depuis Apache2.
-En conséquence, il est nécessaire d'exposer le port 8080 (port interne) des différents containers (microservice et magnolia) sur un port externe (tous les ports doivent être différents) dans les fichiers **docker-compose-rudi.yml** et **docker-compose-magnolia.yml**.
+En conséquence, il est nécessaire de publier le port interne des différents conteneurs (8443, en HTTPS, pour les microservices ; 8080 pour Magnolia et Dataverse) sur un port de `127.0.0.1` (tous les ports doivent être différents) dans les fichiers **docker-compose-rudi.yml**, **docker-compose-magnolia.yml** et **docker-compose-dataverse.yml**, par exemple `"127.0.0.1:8085:8443"` pour acl.
 Vous pouvez vous reporter au fichier ``rudi_ssl.conf`` ci-dessous pour les différents ports.
 
 ### Gestion des sites actifs
@@ -263,7 +282,7 @@ Désactiver les sites suivants :
 - Désactivation du site par défaut (000-default)
 
 ```
-a2dissite default
+a2dissite 000-default
 ```
 
 Activation des sites configurés :
@@ -279,11 +298,9 @@ Lorsque les sites sont activés, il est nécessaire de recharger la configuratio
 systemctl reload apache2
 ```
 
-**Remarques :**
-Lors du démarrage du portail la commande ``docker compose`` n'est plus :
-`` docker compose -f ./docker-compose-magnolia.yml -f ./docker-compose-rudi.yml -f ./docker-compose-dataverse.yml -f ./docker-compose-network.yml up -d``
-Mais
-``docker compose -f ./docker-compose-magnolia.yml -f ./docker-compose-rudi.yml -f ./docker-compose-dataverse.yml up -d``
+**Remarque :** Traefik ne doit plus être démarré. Retirez la ligne
+`-f docker-compose-network.yml` de `scripts/compose.sh`, qui démarre ensuite la
+plateforme sans lui (`./scripts/compose.sh up -d`).
 
 
 ## Mettre en place Apache2 dans la structure docker compose
@@ -387,7 +404,7 @@ networks:
 
 ### Fichier de configuration Apache2
 
-Générer le squelette du fichier ``httpd.conf`` et  ``conf/extra/httpd-vhosts.conf``  grace aux commandes suivantes :
+Générer le squelette du fichier ``httpd.conf`` et  ``conf/extra/httpd-vhosts.conf`` grâce aux commandes suivantes :
 
 ```
 docker run --rm httpd:2.4 cat /usr/local/apache2/conf/httpd.conf >  apache/httpd.conf

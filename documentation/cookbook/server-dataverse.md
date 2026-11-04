@@ -1,89 +1,72 @@
 # Comment séparer le déploiement de Dataverse sur un autre serveur ?
 
-_Cas d'usage_ : je souhaite déployer dataverse sur un serveur dédié.
+_Cas d'usage_ : je veux faire tourner Dataverse (et Solr) sur un serveur dédié.
 
-Dans ce document, les dénominations suivantes sont utilisées :
-* *ROOB_RUDI* : machine hébergeant les services RUDI (microservices, database, Magnolia, mailhog)
-* *ROOB_DATAVERSE* : machine dédiée hébergeant dataverse
+Dans ce document :
 
-## Déployer dataverse sur le serveur *ROOB_DATAVERSE*
+* *ROOB_RUDI* est le serveur qui fait tourner le portail, les microservices,
+  la base de données et Magnolia ;
+* *ROOB_DATAVERSE* est le serveur dédié à Dataverse.
 
-La première étape consiste à faire tourner le container de `dataverse` sur le serveur dédié.
+> **Avant de commencer.** Cette organisation n'est pas prise en charge par
+> `deploy.sh` ni par `scripts/compose.sh`, qui supposent tous les services sur
+> le même serveur : elle demande une bonne pratique de Docker Compose. Les deux
+> serveurs partagent le même fichier `.env` (mêmes mots de passe). Dataverse
+> sera joint par son adresse publique HTTPS.
 
-Pour cela, sur le serveur *ROOB_DATAVERSE* récupérer le projet ROOB
+## 1. Installer Dataverse sur *ROOB_DATAVERSE*
+
+Sur *ROOB_DATAVERSE*, récupérez ROOB et copiez-y le `.env` de *ROOB_RUDI*. Dans
+ce `.env`, `DATAVERSE_DOMAIN` doit contenir le nom public de *ROOB_DATAVERSE*
+(par exemple `dataverse.mondomaine.fr`, qui pointe vers ce serveur).
 
 ```bash
 git clone https://github.com/rudi-platform/rudi-out-of-the-box.git
 cd rudi-out-of-the-box
-git lfs pull
-chmod -R 777 data
-chmod -R 755 config
+# copier ici le .env de ROOB_RUDI
 ```
 
-Conserver uniquement l'arborescence nécessaire pour `dataverse` :
-
-```
-├── .env
-├── config
-│   └── dataverse-init
-├── data
-│   └── dataverse
-├── docker-compose-dataverse.yml
-├── docker-compose-network.yml
-└── image
-    └── dataverse
-```
-
-Modifier `docker-compose-network.yml` : conserver uniquement les services `reverse-proxy`, `solr`  et `dataverse`.
-
-Modifier le fichier `.env` tel qu'indiqué dans le [README](../../README.md)
-
-Démarrer les services :
+Dans `docker-compose-network.yml`, ne gardez que les services `reverse-proxy`,
+`dataverse` et `solr`. Puis démarrez Dataverse et initialisez-le :
 
 ```bash
-docker compose -f .\docker-compose-dataverse.yml -f .\docker-compose-network.yml up -d
+mkdir -p data/solr/solr-data data/dataverse database-data/dataverse traefik logs
+sudo chown -R 8983:8983 data/solr
+touch traefik/acme.json && chmod 600 traefik/acme.json
+./scripts/prepare-properties.sh          # génère notamment traefik/traefik.yml
+docker network create traefik
+docker compose -f docker-compose-dataverse.yml -f docker-compose-network.yml --profile dataverse up -d
+./scripts/init-dataverse.sh
 ```
 
+`init-dataverse.sh` écrit le jeton d'accès de Dataverse (`DATAVERSE_API_TOKEN`)
+dans le `.env` de *ROOB_DATAVERSE*. **Reportez cette ligne dans le `.env` de
+*ROOB_RUDI***.
 
-Vérifier que l'accès à Dataverse fonctionne depuis la machine hébergeant les services RUDI *ROOB_RUDI* : `http://dataverse.<ROOB_DATAVERSE>`.
+Vérifiez depuis *ROOB_RUDI* que Dataverse répond :
+`curl -s https://dataverse.mondomaine.fr/api/info/version`.
 
+## 2. Pointer les microservices vers *ROOB_DATAVERSE*
 
-> Ajouter l'IP de dataverse dans le fichier hosts de la machine hébergeant les services RUDI si nécessaire.
->    ```
->    <ip> dataverse.<ROOB_DATAVERSE>
->    ```
+Sur *ROOB_RUDI*, remplacez l'adresse interne de Dataverse dans les modèles de
+configuration des microservices (apigateway, kalim, konsult, projekt, selfdata,
+strukture), puis régénérez la configuration :
 
-
-## Modifier la configuration des microservices sur le serveur *ROOB_RUDI*
-
-Les opérations suivantes sont à faire sur la machine *ROOB_RUDI*.
-
-Modifier la propriété suivante pour les microservices qui utilisent dataverse :
-
-``` properties
-dataverse.api.url=http://dataverse.<ROOB_DATAVERSE>/api
+```bash
+sed -i 's#dataverse.api.url=http://dataverse:8080/api#dataverse.api.url=https://dataverse.mondomaine.fr/api#' \
+  config/*/*.properties.template
+./scripts/prepare-properties.sh          # reporte aussi DATAVERSE_API_TOKEN
 ```
 
-Les fichiers concernés sont :
-* `apigateway.properties`
-* `kalim.properties`
-* `konsult.properties`
-* `projekt.properties`
-* `selfdata.properties`
-* `strukture.properties`
+## 3. Retirer Dataverse de *ROOB_RUDI*
 
-Supprimer les répertoires et fichiers de dataverse :
+Arrêtez Dataverse, Solr et leur base sur *ROOB_RUDI*, puis retirez-les du
+démarrage :
 
-```
-├── config
-│   └── dataverse-init
-├── data
-│   └── dataverse
-├── docker-compose-network.yml
-└── image
-    └── dataverse
-```
+- dans `docker-compose-network.yml`, supprimez les services `dataverse` et
+  `solr` ;
+- dans `scripts/compose.sh`, retirez la ligne `-f docker-compose-dataverse.yml`.
 
-Dans le fichier `docker-compose-network.yml` : supprimer les services `reverse-proxy`, `solr`  et `dataverse`.
-
-Relancer les services.
+Pensez à reporter ces modifications à chaque mise à jour (voir
+[Mettre à jour avec une configuration personnalisée](./update-instance-advanced-config.md)).
+Redémarrez enfin les microservices : `./scripts/compose.sh up -d`.
