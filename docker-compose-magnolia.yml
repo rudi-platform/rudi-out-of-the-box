@@ -3,46 +3,44 @@ name: rudiplatform
 
 services:
   magnolia-database:
-    image: postgres:15.8
+    image: postgres:15.20-bookworm
     restart: unless-stopped
-    ports:
-      - 35434:5432
     environment:
       - "LC_ALL=C.UTF-8"
       - "POSTGRES_DB=magnolia"
       - "POSTGRES_USER=magnolia"
-      - "POSTGRES_PASSWORD=Rud1R00B-db-magnolia"
+      - "POSTGRES_PASSWORD=${DB_MAGNOLIA}"
       - "POSTGRES_PORT=5432"
     healthcheck:
-      test: ["CMD", "pg_isready"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 30s
       timeout: 30s
       retries: 5
       start_period: 30s
     volumes:
-      - ./config/magnolia-init/:/docker-entrypoint-initdb.d/
-    #  - postgresql_data:/var/lib/postgresql/data
+      - ./database-data/magnolia:/var/lib/postgresql/data
     profiles:
       - magnolia
 
   magnolia:
+    # Image construite à partir de image/magnolia/, et reconstruite à chaque
+    # démarrage (cache Docker) : jamais d'image locale périmée
     build: ./image/magnolia
     image: rudiplatform/magnolia
+    pull_policy: build
     security_opt:
       - seccomp=unconfined
     depends_on:
       - magnolia-database
-    ports:
-      - "8082:8080"
     volumes:
       - ./config/magnolia:/usr/local/tomcat/webapps/ROOT/WEB-INF/config
-      - ./data/magnolia/modules:/opt/magnolia/modules
+      # Contenu JCR de Magnolia (vide au premier démarrage)
       - ./data/magnolia/repository:/opt/magnolia/data/repository
     environment:
       - "MAGNOLIA_BDD_HOST=magnolia-database"
       - "MAGNOLIA_BDD_USER=magnolia"
-      - "MAGNOLIA_BDD_PASSWORD=magnolia" #NE PAS UTILISER DANS DES CONDITIONS DE PRODUCTIONS POUR DES RAISONS EVIDENTES
+      - "MAGNOLIA_BDD_PASSWORD=${DB_MAGNOLIA}"
       - "MAGNOLIA_REPOSITORY_ROOT=/opt/magnolia/data"
-      - "CATALINA_OPTS=-DMAGNOLIA_REPOSITORY_ROOT=\"/opt/magnolia/data\"  -DMAGNOLIA_BDD_HOST=magnolia-database -DMAGNOLIA_BDD_USER=magnolia -DMAGNOLIA_BDD_PASSWORD=Rud1R00B-db-magnolia -Xmx2048m -Dmagnolia.update.auto=true"
+      - "CATALINA_OPTS=-DMAGNOLIA_REPOSITORY_ROOT=\"/opt/magnolia/data\"  -DMAGNOLIA_BDD_HOST=magnolia-database -DMAGNOLIA_BDD_USER=magnolia -DMAGNOLIA_BDD_PASSWORD=${DB_MAGNOLIA} -Xmx2048m -Dmagnolia.update.auto=true"
     profiles:
       - magnolia

@@ -1,30 +1,43 @@
 # Comment personnaliser le nom de mon instance RUDI ROOB ?
 
-_Cas d'usage_ : je souhaite remplacer le nom de l'instance de démonstration par le nom de ma propre instance RUDI.
+_Cas d'usage_ : je veux que le portail et ses e-mails portent le nom de mon
+instance plutôt que « RUDI ».
 
-## Modifier le nom de l'instance affiché dans le frontend
+## Le nom affiché par le portail et dans les e-mails
 
-Modifier le fichier suivant : `config/konsult/customization.json`
+Il se règle dans `.env` :
 
-Remplacer `Rudi out of Box` par le nom de votre instance dans toutes les occurrences du fichier.
-
-Modifier le fichier `config/konsult/konsult.properties`
-
-Remplacer les propriétés suivantes :
-```properties
-front.teamName=Roob
-front.projectName=Roob
+```
+RUDI_TEAM_NAME=Données du Territoire
+RUDI_PROJECT_NAME=Données du Territoire
 ```
 
-## Modifier le nom de l'instance et le nom de l'équipe dans les mails envoyés par RUDI
+- `RUDI_TEAM_NAME` : le nom de l'équipe qui signe les e-mails (« L'équipe
+  Données du Territoire ») ;
+- `RUDI_PROJECT_NAME` : le nom de la plateforme, repris dans l'objet des
+  e-mails et par le portail.
 
-Modifier les propriétés suivantes :
-* `rudi.bpmn.form.properties.team-name` : Nom qui apparaîtra dans les signatures des mails envoyés par RUDI
-* `rudi.bpmn.form.properties.project-name` : Nom qui apparaîtra dans les objets des mails envoyés par RUDI
-* `rudi.bpmn.form.properties.url-server` : URL qui apparaitra dans les signatures des mails envoyés par RUDI
-* `rudi.bpmn.form.properties.url-contact` : URL de formulaire de contact qui apparaitra dans le texte des mails envoyés par RUDI
+Les accents sont acceptés : `prepare-properties.sh` les convertit pour les
+microservices. Appliquez puis redémarrez :
 
-Les fichiers à modifier sont les suivants :
-* `config/projekt/projekt.properties`
-* `config/strukture/strukture.properties`
-* `config/selfdata/selfdata.properties`
+```bash
+./scripts/prepare-properties.sh
+./scripts/compose.sh restart
+```
+
+Pour les liens des e-mails, réglez aussi `RUDI_CONTACT_URL` (page ou adresse de
+contact) et `RUDI_PRIVACY_POLICY_URL` (politique de confidentialité) : voir
+l'[étape 2 du guide d'installation](./roob-to-prod.md#étape-2--configurer-linstance).
+
+## Les textes de la page d'accueil
+
+Les titres et textes de la page d'accueil sont dans
+`config/konsult/customization.json`. Le fichier livré parle de « Rudi out of
+Box » : remplacez ces occurrences par le nom de votre instance, puis
+redémarrez konsult (`./scripts/compose.sh restart konsult`).
+
+Ce fichier contient bien d'autres réglages (logo, images, chiffres clés,
+pied de page) : voir
+[Comment personnaliser la page d'accueil ?](./configuration-welcome-page.md).
+Comme il fait partie du dépôt, reportez vos modifications à chaque mise à jour
+(voir [Mettre à jour avec une configuration personnalisée](./update-instance-advanced-config.md)).

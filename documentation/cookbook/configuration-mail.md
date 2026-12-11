@@ -1,51 +1,95 @@
 # Comment configurer l'envoi de mails ?
 
-_Cas d'usage_ : je veux remplacer l'utilisation du simulateur de serveur de mail `mailhog` par un serveur de mail existant.
+_Cas d'usage_ : je veux que mon portail envoie ses e-mails (activation des
+comptes, mot de passe oublié, demandes à traiter) par mon serveur SMTP.
 
-## Prérequis
-Afin de configurer le serveur de mail utilisé par ROOB, vous devez au préalable disposer d'un serveur de mail fonctionnel et connaitre ses informations de connexion :
+Sans e-mails, un nouvel usager ne reçoit pas le lien qui active son compte :
+il ne peut pas se connecter. Un serveur SMTP est donc indispensable à une
+instance ouverte au public.
 
-* Serveur
-* Port
-* Protocol
-* Informations d'authentification (utilisateur, mot de passe)
-* Adresse "from" à utiliser
-* Utilisation du StartTLS
-* Utilisation du debug
+## Ce qu'il vous faut
 
-## Modifier les fichiers de propriétés pour chaque microservice concerné
+Les paramètres de votre serveur SMTP, fournis par votre hébergeur de messagerie
+ou votre service d'envoi :
 
-Les microservices suivants utilisent l'envoi de mail :
-* ACL
-* Kalim
-* Projekt
-* Selfdata
-* Strukture
+- l'hôte et le port (le plus souvent 587, avec STARTTLS) ;
+- un identifiant et un mot de passe ;
+- l'adresse d'expédition, que ce compte doit avoir le droit d'utiliser (par
+  exemple `nepasrepondre@mondomaine.fr`).
 
-Pour chaque microservice, modifier le fichier de configuration associé `config/<nomDuMicroservice>/<nomDuMicroservice>.properties`.
+## Configurer le serveur SMTP
 
-Les propriétés concernés sont :
-
-| Nom de la propriété | Description | Exemple de valeur | Valeur par défaut |
-|---------------------|-------------|-------------------|-------------------|
-| mail.transport.protocol | Protocol | smtp | smtp |
-| mail.smtp.host | Hôte du serveur de mail | mailhog | |
-| mail.smtp.port | Port du serveur de mail | 1025 | 25 |
-| mail.smtp.auth | Utilisation d'une authentification | true | false |
-| mail.smtp.user | Nom d'utilisateur pour l'authentification (utilisé si mail.smtp.auth=true) | user@example.com | |
-| mail.smtp.password | Mot de passe pour l'authentification (utilisé si mail.smtp.auth=true) | motdepasse | |
-| mail.smtp.starttls.enable | Utilisation du StartTLS | true | false |
-| mail.from | Adresse expéditeur des emails | nepasrepondre@rudi.localhost | |
-| mail.debug | Activation du mode debug | false | false |
-
-Pour que la configuration soit prise en compte, redémarrer les microservices concernés.
-
-## Désactiver mailhog
-
-Arrêter le container de mailhog :
+Les paramètres sont dans le fichier `.env.smtp`, qui n'est pas versionné :
 
 ```bash
-docker compose -f .\docker-compose-rudi.yml --profile "*" down mailhog
+cp .env.smtp.example .env.smtp
+nano .env.smtp
 ```
 
-Dans le fichier `docker-compose-rudi.yml`, supprimer la section concernant le service `mailhog`.
+```
+SMTP_HOST=smtp.mondomaine.fr
+SMTP_PORT=587
+SMTP_AUTH=true
+SMTP_STARTTLS=true
+SMTP_USERNAME=rudi@mondomaine.fr
+SMTP_PASSWORD=…
+SMTP_FROM=nepasrepondre@mondomaine.fr
+```
+
+À l'installation, créez ce fichier avant de lancer `deploy.sh`
+([étape 3 du guide d'installation](./roob-to-prod.md#étape-3--configurer-lenvoi-des-e-mails)).
+Sur une instance déjà installée, appliquez-le puis redémarrez les services qui
+envoient des e-mails :
+
+```bash
+./scripts/prepare-properties.sh
+./scripts/compose.sh restart acl kalim projekt selfdata strukture
+```
+
+Pour vérifier, demandez un nouveau mot de passe sur la page de connexion du
+portail : l'e-mail doit arriver dans la minute. Sinon, voir
+[Les e-mails ne partent pas](../../TROUBLESHOOTING.md#les-e-mails-ne-partent-pas).
+
+## Tester sans serveur SMTP : MailHog
+
+Sans `.env.smtp`, les e-mails sont envoyés à
+[MailHog](https://github.com/mailhog/MailHog), qui les garde sans les
+transmettre. C'est pratique pour essayer la plateforme, mais **pas pour une
+instance publique** : les usagers ne reçoivent rien.
+
+`deploy.sh` et `./scripts/compose.sh` démarrent MailHog automatiquement tant
+que `.env.smtp` est absent. Son interface web n'est accessible que depuis le
+serveur ; consultez-la par un tunnel SSH :
+
+```bash
+# depuis votre poste
+ssh -L 8025:127.0.0.1:8025 utilisateur@mon-serveur
+# puis ouvrir http://localhost:8025 dans votre navigateur
+```
+
+Quand vous passez à un vrai serveur SMTP, créez `.env.smtp`
+([ci-dessus](#configurer-le-serveur-smtp)), puis arrêtez MailHog :
+
+```bash
+docker rm -f rudiplatform-mailhog-1
+```
+
+## Pour aller plus loin : les propriétés générées
+
+Les microservices qui envoient des e-mails sont acl, kalim, projekt, selfdata
+et strukture. `prepare-properties.sh` reporte les valeurs de `.env.smtp` dans
+leurs fichiers de configuration (`config/<service>/<service>.properties`), à
+partir des modèles `config/<service>/<service>.properties.template`. Si vous
+avez besoin d'un réglage supplémentaire, modifiez le modèle : le fichier
+généré est réécrit à chaque exécution du script.
+
+| Propriété | Variable de `.env.smtp` | Rôle |
+|-----------|-------------------------|------|
+| `mail.smtp.host` | `SMTP_HOST` | Hôte du serveur SMTP |
+| `mail.smtp.port` | `SMTP_PORT` | Port |
+| `mail.smtp.auth` | `SMTP_AUTH` | Authentification (`true` ou `false`) |
+| `mail.smtp.user` | `SMTP_USERNAME` | Identifiant |
+| `mail.smtp.password` | `SMTP_PASSWORD` | Mot de passe |
+| `mail.smtp.starttls.enable` | `SMTP_STARTTLS` | Chiffrement STARTTLS (`true` ou `false`) |
+| `mail.from` | `SMTP_FROM` | Adresse d'expédition |
+| `mail.debug` | — | `true` pour journaliser les échanges avec le serveur SMTP (diagnostic) |

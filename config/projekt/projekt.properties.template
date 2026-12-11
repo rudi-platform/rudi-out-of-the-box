@@ -1,0 +1,85 @@
+server.port=8443
+
+server.ssl.enabled=true
+server.ssl.key-store=file:/etc/rudi/config/rudi-https-certificate.jks
+server.ssl.key-store-password=${KEYSTORE_PASSWORD}
+server.ssl.key-store-type=PKCS12
+server.ssl.key-alias=rudi-https
+server.ssl.key-password=${server.ssl.key-store-password}
+#trust.store=${server.ssl.key-store}
+#trust.store.password=${server.ssl.key-store-password}
+trust.trust-all-certs=true
+
+# Configuration BDD
+spring.datasource.url=jdbc:postgresql://database:5432/rudi
+spring.datasource.username=projekt
+spring.datasource.password=${DB_PROJEKT}
+spring.jpa.show-sql=true
+
+# Obligatoire en prod pour retrouver les tables créées par rudi-facet-bpmn
+spring.jpa.properties.hibernate.default_schema=projekt_data
+
+spring.flyway.enabled=true
+spring.jpa.hibernate.ddl-auto=none
+
+# Eureka
+eureka.client.serviceURL.defaultZone=https://${EUREKA_USER}:${EUREKA_PASSWORD}@registry:8761/eureka
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+
+eureka.instance.instance-id=${spring.application.name}:${random.uuid}
+eureka.instance.hostname=projekt
+eureka.instance.prefer-ip-address=true
+eureka.instance.nonSecurePortEnabled=false
+eureka.instance.securePortEnabled=true
+
+eureka.client.tls.enabled=${server.ssl.enabled}
+eureka.client.tls.key-store=file:/etc/rudi/config/rudi-https-certificate.jks
+eureka.client.tls.key-store-type=${server.ssl.key-store-type}
+eureka.client.tls.key-password=${KEYSTORE_PASSWORD}
+eureka.client.tls.key-store-password=${eureka.client.tls.key-password}
+eureka.client.tls.trust-store=${eureka.client.tls.key-store}
+eureka.client.tls.trust-store-password=${eureka.client.tls.key-password}
+eureka.client.tls.trust-store-type=${server.ssl.key-store-type}
+
+
+
+# Rudi OAuth2
+module.oauth2.trust-all-certs=true
+module.oauth2.provider-uri=https://acl:8443/oauth2/token
+module.oauth2.check-token-uri=https://acl:8443/oauth2/check_token
+module.oauth2.client-id=projekt
+module.oauth2.client-secret=${MS_PROJEKT}
+module.oauth2.scope=read,write
+
+dataverse.api.url=http://dataverse:8080/api
+dataverse.api.token=${DATAVERSE_API_TOKEN}
+dataverse.api.rudi.media.data.alias=rudi_media_data
+dataverse.api.rudi.data.alias=rudi_data
+dataverse.api.rudi.archive.alias=rudi_archive
+
+freemarker.baseDirectory=/etc/rudi/config/projekt
+
+mail.smtp.host=${SMTP_HOST}
+mail.smtp.port=${SMTP_PORT}
+mail.smtp.auth=${SMTP_AUTH}
+mail.smtp.user=${SMTP_USERNAME}
+mail.smtp.password=${SMTP_PASSWORD}
+mail.smtp.starttls.enable=${SMTP_STARTTLS}
+mail.from=${SMTP_FROM}
+
+email.urlServer=https://rudi.${base_dn}
+
+# Configuration des properties workflow et email de workflow
+##########################
+rudi.bpmn.form.properties.team-name=${RUDI_TEAM_NAME}
+rudi.bpmn.form.properties.project-name=${RUDI_PROJECT_NAME}
+rudi.bpmn.form.properties.url-server=https://rudi.${base_dn}/
+rudi.bpmn.form.properties.url-contact=${RUDI_CONTACT_URL}
+
+# Conditionner le cache WSO2 à utiliser
+apimanager.oauth2.client.registration.internal=false
+
+# Delai de lancement entre 2 tâches de clean des linked datasets expirés et nombre de tentative de suppression pour chaque link expiré
+rudi.projekt.scheduler.linkedDatasetExpirationCleaner.delay=0 1 1 * * *
+rudi.projekt.tentativeMaxSuppression.linkedDatasetExpired=3
